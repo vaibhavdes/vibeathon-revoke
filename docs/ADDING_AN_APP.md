@@ -4,6 +4,13 @@ Revoke reviews one **app** (`"role": "app"`) against one **HR** system of record
 through MCP servers that Synapse generates. In the demo these are Ledgerly and PeopleHub. To review a different
 in-house app, nothing in `agent/` changes:
 
+**The fast way:** `python -m connect <name> --repo <code> --base-url <url> --token-env <VAR>` does the steps below
+for an app's account API: Synapse scans the code, the app's OpenAPI spec fills what Synapse can't read, a model
+proposes the mapping (checked against the spec), and a read-only probe tests it on the live app. It writes an
+exposure file; run anything with `REVOKE_EXPOSURE=<that file>`. See the README's "Connect a real app".
+
+**By hand:**
+
 1. **Generate its MCP server.** Add the app under `systems/<name>` (or point `path` at its code) and run
    `python -m scripts.build_mcp --system <name>`. Synapse reads the routes; the app itself is not modified.
 2. **Say which endpoints become tools** in [`mcp/exposure.json`](../mcp/exposure.json): `expose` (with `access`

@@ -135,6 +135,34 @@ question on Sarvam's `sarvam-105b`:
 A question takes 21–36 s. Earlier misses (a skipped mover, invented role conflicts, a missed leaver) are why movers,
 conflicts and the completeness check now run in code.
 
+## Connect a real app
+
+The demo systems were built for this project. To check Revoke on software we didn't write, `python -m connect`
+onboards an existing app in one command:
+
+1. **Synapse scans the code** (`synapse build --local --auto --discover`) and records what it finds.
+2. **The app's OpenAPI spec fills the gaps.** Synapse's local mode reads FastAPI and Flask route decorators; it finds
+   nothing in Django apps and drops router prefixes and request bodies. Most apps publish a spec that has them.
+3. **A model maps the account API** (list, read, deactivate; id, username, email, active flag, groups, admin flags),
+   and every choice is checked against the spec.
+4. **A read-only probe** checks the mapping against the live app before anything uses it.
+5. It writes an exposure file. `REVOKE_EXPOSURE=<file>` points the same agent, console and evidence pack at the app,
+   through [`connect/adapter_server.py`](connect/adapter_server.py).
+
+**Tested on [InvenTree](https://github.com/inventree/InvenTree)** (open-source ERP, Django, 8k stars), run locally
+with Tamarind's warehouse and purchasing staff, reviewed against PeopleHub. Synapse found 0 endpoints in its Django
+code; the spec supplied all three needed (`GET /api/user/`, `GET` and `PATCH /api/user/{id}/`); the model's mapping
+passed all probe checks. The leaver question found the 4 leavers in 23 s, including one under her maiden-name
+email, left the already-disabled account alone, and flagged a supplier login with no HR record. "Fix it" disabled
+the 4 after approval, through InvenTree's own API, verified by reading each account back. The same command reads
+InvenTree's public demo server's spec; reviewing it needs an API token from that server.
+
+```bash
+python -m connect inventree --repo ../inventree --base-url http://127.0.0.1:8300 \
+    --token-env INVENTREE_LOCAL_TOKEN --display-name InvenTree --allow-writes
+REVOKE_EXPOSURE=runtime/connect/inventree.exposure.json python -m web.server
+```
+
 ## How Revoke differs
 
 The problem is real and funded: the access-review market is about USD 4.7 billion in 2026 [6]. What is new is how
@@ -200,6 +228,9 @@ review another app, see [Adding an app](docs/ADDING_AN_APP.md).
 - The company and its data are invented and small; the cases are modelled on common access-review findings
   ([how close to real data](docs/DATA.md#how-close-is-this-to-real-data)).
 - Revoke recommends and executes approved changes; it does not replace the auditor's judgment or certify compliance.
+- Synapse's local mode reads route decorators only (FastAPI, Flask); for other apps, `connect` uses their OpenAPI
+  spec, so an app with neither cannot be connected yet. Connected apps that don't record sign-ins can't be checked
+  for dormant accounts.
 - Like many internal apps, Ledgerly's API has no authentication. In production, pass a service credential through
   Synapse's `${ENV}` header placeholders.
 - On free-tier models a question can take 1–4 minutes because of per-minute token limits.
