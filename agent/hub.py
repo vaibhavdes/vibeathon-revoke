@@ -118,11 +118,16 @@ class McpHub:
         return self
 
     async def _connect(self, spec: SystemSpec, errlog) -> None:
-        server_file = spec.server_file()
-        if server_file is None:
-            raise RuntimeError(f"No generated MCP server for {spec.key}. Run: python -m scripts.build_mcp")
+        command = spec.server_command()
+        if command:   # an adapter written by `python -m connect` for an app Synapse could not fully read
+            args, cwd = command, ROOT
+        else:
+            server_file = spec.server_file()
+            if server_file is None:
+                raise RuntimeError(f"No generated MCP server for {spec.key}. Run: python -m scripts.build_mcp")
+            args, cwd = [str(server_file)], spec.path
         params = StdioServerParameters(
-            command=sys.executable, args=[str(server_file)], cwd=str(spec.path),
+            command=sys.executable, args=args, cwd=str(cwd),
             env={**os.environ, "ENDPOINT_BASE_URL": spec.base_url})
         read, write = await self._stack.enter_async_context(stdio_client(params, errlog=errlog))
         session = await self._stack.enter_async_context(ClientSession(read, write))

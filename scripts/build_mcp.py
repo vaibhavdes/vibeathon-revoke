@@ -75,7 +75,8 @@ def main(argv=None) -> int:
     if not SYNAPSE.exists():
         print("Synapse CLI not found. Run: npm install")
         return 1
-    chosen = [s for k, s in systems().items() if args.system in ("all", k)]
+    # Apps connected with `python -m connect` are served by an adapter, not a Synapse file.
+    chosen = [s for k, s in systems().items() if args.system in ("all", k) and not s.raw.get("server")]
     ok = all([build(s, args.discover, args.include_live) for s in chosen])
     return 0 if ok else 1
 
