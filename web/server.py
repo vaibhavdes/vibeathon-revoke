@@ -15,16 +15,18 @@ import json
 import os
 import subprocess
 import sys
-import urllib.request
 from contextlib import asynccontextmanager
 from pathlib import Path
+
+import requests
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from agent.config import EVIDENCE_DIR, REVIEW_DATE, ROOT, load_exposure, systems
+from agent.config import (APP_DESC, APP_KEY, APP_NAME, EVIDENCE_DIR, HR_KEY, HR_NAME, REVIEW_DATE, ROOT,
+                          load_exposure, systems)
 from agent.hub import McpHub
 from agent.llm import LimitReached, LLMUnavailable, limit_status
 from agent.revoke import ReviewAgent
@@ -77,9 +79,8 @@ def index():
 
 def _health(url: str) -> bool:
     try:
-        with urllib.request.urlopen(f"{url}/health", timeout=1.5) as r:
-            return r.status == 200
-    except OSError:
+        return requests.get(url, timeout=3).status_code == 200
+    except requests.RequestException:
         return False
 
 
@@ -100,14 +101,16 @@ async def api_state():
     for key, spec in systems().items():
         raw = exposure[key]
         out_systems.append({
-            "key": key, "url": spec.base_url, "up": await asyncio.to_thread(_health, spec.base_url),
-            "server_file": str(spec.server_file().relative_to(ROOT)) if spec.server_file() else None,
+            "key": key, "url": spec.base_url, "up": await asyncio.to_thread(_health, spec.health_url),
+            "server_file": ("connect adapter (OpenAPI mapping)" if spec.raw.get("server") else
+                            str(spec.server_file().relative_to(ROOT)) if spec.server_file() else None),
             "withheld": raw["withheld"], "live_demo": raw.get("live_demo", []),
             "expose": raw["expose"],
         })
     agent = state["agent"] or _try_agent()
     return {
         "review_date": REVIEW_DATE,
+        "names": {"hr_key": HR_KEY, "hr": HR_NAME, "app_key": APP_KEY, "app": APP_NAME, "app_desc": APP_DESC},
         "can_ask": agent is not None,
         "hosted": os.getenv("REVOKE_HOSTED") == "1",
         "systems": out_systems,

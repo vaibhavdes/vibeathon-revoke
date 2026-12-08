@@ -66,7 +66,7 @@
       </nav>
 
       <div class="panel active" id="panel-trace">
-        <p class="hint">Every call the agent makes, as it happens. Teal is PeopleHub, indigo is Ledgerly.</p>
+        <p class="hint" id="trace-hint">Every call the agent makes, as it happens. Teal is PeopleHub, indigo is Ledgerly.</p>
         <ol class="trace" id="trace"></ol>
       </div>
 
@@ -103,7 +103,7 @@
             <button class="ghost" id="btn-connect">Rebuild connectors</button>
           </div>
         </div>
-        <div class="live-box">
+        <div class="live-box" id="live-box">
           <div>
             <h3>Live update</h3>
             <p>Ledgerly has always logged sign-ins and payment approvals, but never exposed them. Ship one endpoint,

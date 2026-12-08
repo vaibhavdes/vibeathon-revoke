@@ -13,6 +13,32 @@ const CATEGORY = {
 };
 const SEVERITY = { critical: 0, high: 1, medium: 2, low: 3 };
 const SYSTEM_LABEL = { peoplehub: "PeopleHub", ledgerly: "Ledgerly" };
+// Which systems this console is reviewing. The defaults are the two demo systems; an app connected
+// with `python -m connect` (REVOKE_EXPOSURE) brings its own names.
+const NAMES = { hr_key: "peoplehub", hr: "PeopleHub", app_key: "ledgerly", app: "Ledgerly" };
+const sysClass = (k) => (k === NAMES.app_key ? "ledgerly" : k === NAMES.hr_key ? "peoplehub" : k);
+
+function applyNames(n) {
+  if (!n || (n.app_key === NAMES.app_key && n.hr_key === NAMES.hr_key)) return;
+  const old = { ...NAMES };
+  Object.assign(NAMES, n);
+  SYSTEM_LABEL[n.hr_key] = n.hr;
+  SYSTEM_LABEL[n.app_key] = n.app;
+  const chip = $(`#chip-${old.app_key}`);
+  if (chip) { chip.id = `chip-${n.app_key}`; chip.lastChild.textContent = n.app; }
+  $("#intro p").innerHTML = `Revoke reviews <b>${esc(n.app)}</b>, ${esc(n.app_desc)}, against <b>${esc(n.hr)}</b>, the HR system.
+    It was connected with <code>python -m connect</code>: Synapse scanned its code, its OpenAPI spec filled the gaps,
+    and the agent works only through those tools. It can read freely. It can only <i>propose</i> changes; you approve them.`;
+  document.querySelectorAll("#suggest button").forEach((b) => {
+    const generic = /Leavers with access|Fix it/.test(b.textContent);
+    b.classList.toggle("hidden", !generic);
+    b.dataset.q = b.textContent.includes("Fix")
+      ? `Disable the ${n.app} accounts of everyone who has left the company.`
+      : b.dataset.q.replaceAll(old.app, n.app);
+  });
+  $("#trace-hint").textContent = `Every call the agent makes, as it happens. Teal is ${n.hr}, indigo is ${n.app}.`;
+  $("#live-box").classList.add("hidden");
+}
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -64,16 +90,18 @@ function renderModelChip(m) {
 async function refreshState() {
   let s;
   try { s = await api("/api/state"); } catch (e) { return; }
+  applyNames(s.names);
   for (const sys of s.systems) {
     const chip = $(`#chip-${sys.key}`);
+    if (!chip) continue;
     chip.classList.toggle("up", sys.up);
     chip.classList.toggle("down", !sys.up);
     chip.title = sys.up ? `${sys.url} is up` : `${sys.url} is not responding: run python -m scripts.run_systems`;
   }
-  const byNs = { peoplehub: 0, ledgerly: 0 };
+  const byNs = {};
   s.tools.forEach((t) => { byNs[t.system] = (byNs[t.system] || 0) + 1; });
   $("#chip-tools").textContent = s.tools_error ? "MCP tools: unavailable"
-    : `MCP tools: ${s.tools.length} (PeopleHub ${byNs.peoplehub} · Ledgerly ${byNs.ledgerly})`;
+    : `MCP tools: ${s.tools.length} (${NAMES.hr} ${byNs[NAMES.hr_key] || 0} · ${NAMES.app} ${byNs[NAMES.app_key] || 0})`;
   $("#chip-date").textContent = `Review date ${s.review_date}`;
   renderModelChip(s.model_limits);
   setCanAsk(s.can_ask);
@@ -98,7 +126,7 @@ function renderSystems(s) {
     const withheld = sys.withheld.map((e) => `
       <tr class="withheld"><td class="ep">${esc(e.endpoint)}</td>
         <td><span class="acc withheld">withheld</span></td><td class="why">${esc(e.why)}</td></tr>`).join("");
-    return `<div class="sys-card"><header><b>${SYSTEM_LABEL[sys.key]}</b>
+    return `<div class="sys-card"><header><b>${esc(SYSTEM_LABEL[sys.key] || sys.key)}</b>
       <span>${esc(sys.server_file || "not built")}</span></header>
       <table>${rows}${liveRows}${withheld}</table></div>`;
   }).join("");
@@ -127,7 +155,7 @@ function setCanAsk(canAsk) {
   if (ui.canAsk === canAsk) return;
   ui.canAsk = canAsk;
   $("#question").disabled = !canAsk;
-  $("#question").placeholder = canAsk ? "Ask about access in Ledgerly…"
+  $("#question").placeholder = canAsk ? `Ask about access in ${NAMES.app}…`
     : "Questions need a model key (run it with your own). Replay a past run above.";
   $("#intro").classList.toggle("replay-only", !canAsk);
   // With a model, the questions above run live and past runs stay out of the way.
@@ -245,10 +273,12 @@ const pendingCalls = [];
 function factsHtml(f) {
   const g = f.facts || {};
   if (!g.verified) return `<span class="unverified">Unverified: no tool returned this account</span>`;
-  const parts = [`Ledgerly: ${esc(g.account_status)} ${esc(g.account_type || "")}, ${esc((g.roles || []).join(", ") || "no roles")}, last sign-in ${esc((g.last_login || "never").slice(0, 10))}`];
+  const signin = g.last_login_known === false ? "sign-in not recorded by the app"
+    : `last sign-in ${esc((g.last_login || "never").slice(0, 10))}`;
+  const parts = [`${esc(NAMES.app)}: ${esc(g.account_status)} ${esc(g.account_type || "")}, ${esc((g.roles || []).join(", ") || "no roles")}, ${signin}`];
   if (g.owner) parts.push(`owner: ${esc(g.owner)}`);
   if (g.hr_status) {
-    let hr = `PeopleHub: ${esc(g.hr_status)}`;
+    let hr = `${esc(NAMES.hr)}: ${esc(g.hr_status)}`;
     if (g.title) hr += `, ${esc(g.title)}`;
     if (g.termination_date) hr += `, last day ${esc(g.termination_date)}`;
     if (g.rehire_date) hr += `, rehired ${esc(g.rehire_date)}`;
@@ -376,7 +406,7 @@ function onEvent(e) {
       break;
     case "tool_call":
       ui.toolCalls += 1;
-      pendingCalls.push(traceItem(e.system, SYSTEM_LABEL[e.system] || e.system,
+      pendingCalls.push(traceItem(sysClass(e.system), SYSTEM_LABEL[e.system] || e.system,
         `<span class="tool">${esc(e.tool.split("__")[1])}</span> <span class="args">${esc(JSON.stringify(e.arguments).slice(0, 160))}</span><div class="res muted">…</div>`));
       step(`${esc(SYSTEM_LABEL[e.system])}: <code>${esc(e.tool.split("__")[1])}</code>`);
       break;
@@ -390,7 +420,7 @@ function onEvent(e) {
       break;
     }
     case "join":
-      traceItem("code", "join", `Joined ${e.rows} Ledgerly accounts to their PeopleHub records by email, in code`, "note");
+      traceItem("code", "join", `Joined ${e.rows} ${esc(NAMES.app)} accounts to their ${esc(NAMES.hr)} records by email, in code`, "note");
       step(`joined ${e.rows} accounts to HR records`);
       break;
     case "findings":
@@ -435,7 +465,7 @@ function onEvent(e) {
     case "decision":
       ui.decided.unshift(e.proposal);
       renderDecided();
-      traceItem("ledgerly", "Ledgerly", `<span class="tool">${esc(e.proposal.tool.split("__")[1])}</span>
+      traceItem("ledgerly", NAMES.app, `<span class="tool">${esc(e.proposal.tool.split("__")[1])}</span>
         <span class="args">${esc(JSON.stringify(e.proposal.arguments).slice(0, 120))}</span>
         <div class="res ${e.proposal.status === "failed" ? "bad" : ""}">${esc(e.proposal.status)} ${esc(e.proposal.verification?.summary || "")}</div>`);
       break;
