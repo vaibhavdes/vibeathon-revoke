@@ -20,7 +20,7 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
-from agent.config import APP, APP_KEY, HR, REVIEW_DATE, ROOT
+from agent.config import APP, APP_DESC, APP_KEY, APP_NAME, HR, HR_NAME, REVIEW_DATE, ROOT
 from agent.evidence import CATEGORY_TITLES, Run, facts_text, now_iso
 from agent.grounding import Facts
 from agent.hub import McpHub
@@ -46,7 +46,7 @@ FINDINGS_TOOL = {"type": "function", "function": {
                                    "required": ["category", "username", "severity", "evidence"],
                                    "properties": {
                                        "category": {"type": "string", "enum": CATEGORIES},
-                                       "username": {"type": "string", "description": "Ledgerly username"},
+                                       "username": {"type": "string", "description": f"{APP_NAME} username"},
                                        "person": {"type": "string"},
                                        "role": {"type": "string", "description": "for mover findings"},
                                        "rule_id": {"type": "string", "description": "for sod findings"},
@@ -58,14 +58,14 @@ FINDINGS_TOOL = {"type": "function", "function": {
 PROPOSE_TOOL = {"type": "function", "function": {
     "name": "propose_changes",
     "description": ("File change requests for a human to approve. You hold no write access: each approved change "
-                    "is then made by Ledgerly's disable_account or revoke_role tool with exactly these arguments. "
+                    f"is then made by {APP_NAME}'s disable_account or revoke_role tool with exactly these arguments. "
                     "Put every change in ONE call."),
     "parameters": {"type": "object", "required": ["changes"], "properties": {"changes": {
         "type": "array", "items": {"type": "object", "required": ["action", "username", "reason"], "properties": {
             "action": {"type": "string", "enum": ["disable_account", "revoke_role"]},
             "username": {"type": "string"},
             "role": {"type": "string", "description": "only for revoke_role"},
-            "reason": {"type": "string", "description": "cite the finding, e.g. 'Leaver: terminated 2026-11-03 per PeopleHub'"}}}}}}}}
+            "reason": {"type": "string", "description": f"cite the finding, e.g. 'Leaver: terminated 2026-11-03 per {HR_NAME}'"}}}}}}}}
 
 ACTIVITY_RULE = (f"- **post_termination_activity**: for every leaver, read {APP}__get_account_activity. Any event "
                  "dated after the termination_date (ignore account_disabled) means the access was USED after the "
@@ -76,7 +76,8 @@ ACTIVITY_RULE = (f"- **post_termination_activity**: for every leaver, read {APP}
 def system_prompt(has_activity: bool) -> str:
     template = (ROOT / "agent" / "system_prompt.md").read_text()
     since = (date.fromisoformat(REVIEW_DATE) - timedelta(days=180)).isoformat()
-    return template.format(review_date=REVIEW_DATE, mover_since=since, app=APP, hr=HR,
+    return template.format(review_date=REVIEW_DATE, mover_since=since, app=APP, hr=HR, app_name=APP_NAME,
+                           hr_name=HR_NAME, app_desc=APP_DESC,
                            activity_rule=ACTIVITY_RULE if has_activity else "")
 
 

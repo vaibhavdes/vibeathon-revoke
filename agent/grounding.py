@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from agent.config import HR
+from agent.config import APP_NAME, HR, HR_NAME
 
 MONEY_ROLES = {"PAYMENT_APPROVER", "TREASURY_RELEASE"}
 DORMANT_DAYS = 90             # no sign-in for this long: access is no longer needed (policy)
@@ -46,6 +46,13 @@ def policy_severity(category: str, facts: dict, role: str | None = None) -> str 
 def _review_date() -> str:
     from agent.config import REVIEW_DATE
     return REVIEW_DATE
+
+
+def _signin(account: dict) -> str:
+    """Last sign-in as shown to the model; some apps don't record it at all."""
+    if account.get("last_login_known") is False:
+        return "not recorded by this app"
+    return account.get("last_login") or "never"
 
 
 def _is_dormant(last_login: str | None, created_at: str | None) -> bool:
@@ -123,7 +130,7 @@ class Facts:
                 row["roles_not_typical_for_new_title"] = kept
                 row["roles_typical_for_new_title"] = normal
             else:
-                row["note"] = "no active Ledgerly account"
+                row["note"] = f"no active {APP_NAME} account"
             out.append(row)
         return out
 
@@ -170,13 +177,13 @@ class Facts:
         ended = g.get("termination_date")
         if cat == "leaver_active_access":
             if hr != "terminated" or not ended or ended > review_date:
-                return f"PeopleHub says {hr or 'no record'}" + (f", last day {ended}" if ended else "")
+                return f"{HR_NAME} says {hr or 'no record'}" + (f", last day {ended}" if ended else "")
         elif cat == "post_termination_activity":
             if not g.get("used_after_leaving"):
                 return "no activity after the last day in the data read"
         elif cat == "upcoming_leaver":
             if hr != "active" or not ended or ended <= review_date:
-                return "no future termination date in PeopleHub"
+                return f"no future termination date in {HR_NAME}"
         elif cat == "unknown_identity":
             if g.get("account_type") == "shared":
                 return "a shared team login: report it as shared_account"
@@ -193,7 +200,7 @@ class Facts:
                 return "not a shared account"
         elif cat == "dormant_account":
             if hr != "active":
-                return f"PeopleHub says {hr or 'no record'}" + (
+                return f"{HR_NAME} says {hr or 'no record'}" + (
                     ": approved leave is not dormancy" if hr == "on_leave" else "")
             if not g.get("dormant"):
                 return f"last sign-in {g.get('last_login') or 'never'}, created {g.get('created_at')}: within policy"
@@ -227,7 +234,7 @@ class Facts:
             if acc.get("status") != "active":
                 continue
             head = (f"{username} [{acc.get('type')}] roles={','.join(acc.get('roles', []))} "
-                    f"last_login={acc.get('last_login') or 'never'} created={acc.get('created_at')}")
+                    f"last_login={_signin(acc)} created={acc.get('created_at')}")
             if acc.get("type") == "shared":
                 hr = f"SHARED team login ({acc.get('email')}): no single person is accountable"
             elif acc.get("type") == "service":
@@ -266,7 +273,7 @@ class Facts:
                         bits.append(f"manager={person['manager']}")
                     hr = ", ".join(str(b) for b in bits if b)
             lines.append(f"{head} | {hr}")
-        return {"ok": True, "joined": "PeopleHub record of each active Ledgerly account (matched by email, "
+        return {"ok": True, "joined": f"{HR_NAME} record of each active {APP_NAME} account (matched by email, "
                                       "past emails included). Format: username [type] roles last_login created | HR record",
                 "accounts": lines, "unknown_emails": unknown_emails}
 
@@ -286,7 +293,9 @@ class Facts:
             g["account_type"] = account.get("type")
             g["last_login"] = None if account.get("last_login") in (None, "never") else account.get("last_login")
             g["created_at"] = account.get("created_at")
-            g["dormant"] = _is_dormant(g["last_login"], g["created_at"])
+            if account.get("last_login_known") is False:
+                g["last_login_known"] = False
+            g["dormant"] = _is_dormant(g["last_login"], g["created_at"]) and account.get("last_login_known") is not False
             person = self.person_for(account)
             if account.get("type") == "service":
                 g["owner"] = (f"{person.get('name')} ({person.get('status')})" if person

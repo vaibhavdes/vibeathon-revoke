@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agent.config import EVIDENCE_DIR, REVIEW_DATE
+from agent.config import APP_NAME, EVIDENCE_DIR, HR_NAME, REVIEW_DATE
 
 CATEGORY_TITLES = {
     "leaver_active_access": "Leaver still has access",
@@ -42,12 +42,13 @@ def facts_text(finding: dict) -> str:
         return "UNVERIFIED: no tool returned this account"
     parts = []
     roles = ", ".join(g.get("roles") or []) or "no roles"
-    parts.append(f"Ledgerly: {g.get('account_status')} {g.get('account_type', '')} account, {roles}, "
-                 f"last sign-in {(g.get('last_login') or 'never')[:10]}")
+    parts.append(f"{APP_NAME}: {g.get('account_status')} {g.get('account_type', '')} account, {roles}, "
+                 + ("sign-in not recorded by the app" if g.get("last_login_known") is False
+                    else f"last sign-in {(g.get('last_login') or 'never')[:10]}"))
     if "owner" in g:
         parts.append(f"owner: {g['owner']}")
     if g.get("hr_status"):
-        hr = f"PeopleHub: {g['hr_status']}"
+        hr = f"{HR_NAME}: {g['hr_status']}"
         if g.get("title"):
             hr += f", {g['title']}"
         for key, label in (("termination_date", "last day"), ("rehire_date", "rehired"), ("leave_until", "on leave until")):
@@ -125,11 +126,11 @@ class Run:
         """One sign-off sheet per certifying manager: how an access review is actually closed out."""
         by_manager: dict[str, list[dict]] = {}
         for f in self._sorted_findings():
-            by_manager.setdefault(f.get("certifier") or "Unassigned: no active manager in PeopleHub", []).append(f)
+            by_manager.setdefault(f.get("certifier") or f"Unassigned: no active manager in {HR_NAME}", []).append(f)
         out = [f"# Certification sheets: run {self.run_id}", "",
                f"Review date {REVIEW_DATE}. Question: {self.question}", "",
                "Each manager confirms, for every account below, whether the access is still needed. "
-               "The certifier is the person's manager in PeopleHub; for service accounts, the owner's manager.", ""]
+               f"The certifier is the person's manager in {HR_NAME}; for service accounts, the owner's manager.", ""]
         if not by_manager:
             out.append("No findings in this run, so nothing to certify.")
         for manager, items in sorted(by_manager.items()):
@@ -164,7 +165,7 @@ class Run:
     def _report(self) -> str:
         systems = sorted({t["system"] for t in self.trace})
         lines = [
-            "# Ledgerly access review: evidence report", "",
+            f"# {APP_NAME} access review: evidence report", "",
             "| | |", "|---|---|",
             f"| Run | `{self.run_id}` |",
             f"| Review date | {REVIEW_DATE} |",

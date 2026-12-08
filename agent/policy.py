@@ -10,6 +10,8 @@ from __future__ import annotations
 import itertools
 from dataclasses import asdict, dataclass, field
 
+from agent.config import APP_NAME
+
 _ids = itertools.count(1)
 
 
@@ -32,7 +34,7 @@ class Proposal:
 def describe(tool: str, args: dict) -> str:
     user = args.get("username", "?")
     if tool.endswith("disable_account"):
-        return f"Disable Ledgerly account {user}"
+        return f"Disable {APP_NAME} account {user}"
     if tool.endswith("revoke_role"):
         return f"Remove role {str(args.get('role', '?')).upper()} from {user}"
     return f"{tool} {args}"
@@ -45,7 +47,7 @@ def review_write(tool: str, args: dict, accounts: dict[str, dict]) -> tuple[Prop
         return None, "Blocked: username is required."
     account = accounts.get(user)
     if account is None:
-        return None, f"Blocked: {user} is not an active Ledgerly account."
+        return None, f"Blocked: {user} is not an active {APP_NAME} account."
     if account.get("type") == "service":
         return None, (f"Blocked by policy: {user} is a service account. Disabling or changing it would stop a "
                       "business process. Recommend assigning an active owner instead.")
