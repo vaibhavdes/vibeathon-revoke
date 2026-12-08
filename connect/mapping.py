@@ -92,7 +92,8 @@ def propose(candidates: list[dict]) -> dict:
         valid = (value in fields if isinstance(value, str) else
                  isinstance(value, list) and all(v in fields for v in value)) if fields else False
         if valid and key in out["fields"]:
-            out["fields"][key] = value
+            # Admin-like flags: keep any that either the model or the rules found, so none is lost.
+            out["fields"][key] = sorted(set(value) | set(rules["fields"]["role_flags"])) if key == "role_flags" else value
             agreed.append(key)
     out["proposed_by"] = "model, checked against the spec" if agreed else "rules (model answer did not match the spec)"
     return out
