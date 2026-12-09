@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from agent.config import ROOT
 from agent.revoke import ReviewAgent
 from eval.expected import MUST_NOT_FLAG, compute
-from scripts import build_mcp, live_update, reset_demo
+from scripts import build_mcp, live_update, reset
 
 SCENARIOS = [
     {"id": "Q1", "question": "Who has left the company but still has an active Ledgerly account, and what can they still do?",
@@ -111,7 +111,7 @@ async def main_async(runs: int, only: list[str]) -> int:
                 line += f", changes {r['changes_correct']}/{r['changes_expected']} (wrong {r['changes_wrong'] or 'none'})"
             print(line, flush=True)
         if scn.get("live"):
-            reset_demo.main()
+            reset.main()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     out_dir = ROOT / "eval" / "results"
     out_dir.mkdir(parents=True, exist_ok=True)

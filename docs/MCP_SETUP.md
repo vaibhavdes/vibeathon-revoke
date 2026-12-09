@@ -48,4 +48,4 @@ python -m scripts.build_mcp --system ledgerly --discover --include-live
 
 `--discover` rescans the code and the rebuilt server gains `get_account_activity` (12 → 13 tools). The
 agent opens a fresh MCP session for every question, so the next question uses the new tool without a
-restart or a config change. `python -m scripts.reset_demo` undoes it.
+restart or a config change. `python -m scripts.reset` undoes it.

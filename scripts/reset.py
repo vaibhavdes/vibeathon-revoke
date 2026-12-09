@@ -4,7 +4,7 @@ Removes the live-update endpoint, rebuilds Ledgerly's MCP server without it,
 and discards every change made to either system (disabled accounts, revoked
 roles). Run it before each rehearsal.
 
-    python -m scripts.reset_demo
+    python -m scripts.reset
 """
 from __future__ import annotations
 

@@ -15,7 +15,7 @@ import sys
 from agent.config import ROOT
 
 TARGET = ROOT / "systems" / "ledgerly" / "main.py"
-SNIPPET = ROOT / "demo" / "activity_endpoint.py"
+SNIPPET = ROOT / "scripts" / "patches" / "activity_endpoint.py"
 START = "# >>> live-update: account activity (inserted by scripts/live_update.py)"
 END = "# <<< live-update"
 
