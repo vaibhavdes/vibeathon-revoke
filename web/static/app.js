@@ -129,6 +129,11 @@ async function refreshState() {
   $("#chip-date").textContent = `Review date ${s.review_date}`;
   renderModelChip(s.model_limits);
   setCanAsk(s.can_ask);
+  if (s.pending_endpoint) {
+    $("#live-text").innerHTML = `A new Ledgerly endpoint is ready to ship: <code>${esc(s.pending_endpoint.route)}</code>. `
+      + `Its code says: “${esc(s.pending_endpoint.summary)}.” Ship it and rebuild with <code>synapse build --discover</code>; `
+      + `the next question can use it, with no restart.`;
+  }
   $("#btn-live").classList.toggle("hidden", s.live_update_applied);
   $("#btn-unlive").classList.toggle("hidden", !s.live_update_applied);
   renderSystems(s);

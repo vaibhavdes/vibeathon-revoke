@@ -8,6 +8,7 @@ page with Server-Sent Events.
 """
 from __future__ import annotations
 
+import re
 import asyncio
 import time
 import html
@@ -119,6 +120,7 @@ async def api_state():
         "tools": tools,
         "tools_error": tools_error,
         "live_update_applied": live_update.is_applied(),
+        "pending_endpoint": _pending_endpoint(),
         "busy": state["busy"],
         "pending": [p.to_dict() for p in agent.pending()] if agent else [],
         "model_limits": model_limits(agent),
@@ -217,6 +219,17 @@ async def api_decide(body: Decision):
         raise HTTPException(400, "Nothing to decide.")
     done = await agent.decide(body.ids, body.approve, body.approver.strip() or "console user")
     return {"ok": True, "decided": [p.to_dict() for p in done]}
+
+
+def _pending_endpoint() -> dict | None:
+    """The endpoint waiting in scripts/patches, read from its code: route and docstring."""
+    try:
+        src = (ROOT / "scripts" / "patches" / "activity_endpoint.py").read_text()
+        m = re.search(r'@app\.(get|post|put|patch|delete)\("([^"]+)"\)', src)
+        d = re.search(r'"""(.+?)(?:\.\s|""")', src, re.S)
+        return {"route": f"{m.group(1).upper()} {m.group(2)}", "summary": d.group(1).strip()} if m else None
+    except Exception:
+        return None
 
 
 def _run(cmd: list[str]) -> tuple[int, str]:
