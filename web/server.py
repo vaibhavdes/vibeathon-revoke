@@ -261,9 +261,15 @@ async def api_connectors_rebuild():
     """Regenerate both MCP servers from the systems' code with Synapse."""
     if state["busy"]:
         raise HTTPException(409, "Wait for the current question to finish.")
-    cmd = [sys.executable, "-m", "scripts.build_mcp", "--discover"]
-    if live_update.is_applied():
-        cmd.append("--include-live")
+    # A connected app's console re-runs its own connect step (scan, API spec, mapping, read-only probe).
+    app_connect = os.getenv("REVOKE_APP_CONNECT")
+    if app_connect:
+        argv = shlex.split(app_connect)
+        cmd = [sys.executable, *argv[1:]] if argv[0] in ("python", "python3") else argv
+    else:
+        cmd = [sys.executable, "-m", "scripts.build_mcp", "--discover"]
+        if live_update.is_applied():
+            cmd.append("--include-live")
     code, out = await asyncio.to_thread(_run, cmd)
     return {"ok": code == 0, "output": out}
 
