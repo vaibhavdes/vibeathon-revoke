@@ -160,7 +160,7 @@ InvenTree's public demo server's spec; reviewing it needs an API token from that
 ```bash
 python -m connect inventree --repo ../inventree --base-url http://127.0.0.1:8300 \
     --token-env INVENTREE_LOCAL_TOKEN --display-name InvenTree --allow-writes
-REVOKE_EXPOSURE=runtime/connect/inventree.exposure.json python -m web.server
+REVOKE_CONNECTED=inventree python -m scripts.start --fresh   # also starts its console on :8701
 ```
 
 ## How Revoke differs
@@ -193,8 +193,12 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 npm install                     # the Synapse CLI
 cp .env.example .env            # add a free Groq key
-python -m scripts.start         # both systems + console at http://127.0.0.1:8700
+python -m scripts.start --fresh # both systems + console at http://127.0.0.1:8700
 ```
+
+The same command also starts every app connected with `python -m connect` that `.env` lists in `REVOKE_CONNECTED`
+(with its own start command in `<NAME>_START`), each with a console on the next port; a switcher in the header moves
+between them.
 
 **Try it:** click a question → watch the live trace → open Findings → Synapse tab → **Ship endpoint + rebuild** →
 ask "Did any leaver's account do anything after their last day?" → ask "Fix it" → approve under Approvals → open
