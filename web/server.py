@@ -220,7 +220,9 @@ async def api_decide(body: Decision):
 
 
 def _run(cmd: list[str]) -> tuple[int, str]:
-    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    # Scripts here (reset, build, live update) always act on the demo systems, whatever app this console reviews.
+    env = {k: v for k, v in os.environ.items() if k != "REVOKE_EXPOSURE"}
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
     return proc.returncode, (proc.stdout + proc.stderr).strip()
 
 
