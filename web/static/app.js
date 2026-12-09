@@ -184,7 +184,7 @@ function setCanAsk(canAsk) {
   if (ui.canAsk === canAsk) return;
   ui.canAsk = canAsk;
   $("#question").disabled = !canAsk;
-  $("#question").placeholder = canAsk ? `Ask about access in ${NAMES.app}…`
+  $("#question").placeholder = canAsk ? `Ask anything about access in ${NAMES.app}, e.g. who can both create vendors and approve payments?`
     : "Questions need a model key (run it with your own). Replay a past run above.";
   $("#intro").classList.toggle("replay-only", !canAsk);
   // With a model, the questions above run live and past runs stay out of the way.
