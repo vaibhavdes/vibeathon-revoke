@@ -231,3 +231,19 @@ def test_code_points_out_a_skipped_leaver(make_agent):
     pointed = [e for e in agent.events if e["type"] == "completeness"]
     assert pointed and pointed[0]["missed"] == {"leaver_active_access": ["vrao"]}
     assert {f["username"] for f in run.findings} == set(leavers) | {"vrao"}
+
+
+def test_code_joins_to_hr_when_the_model_skips_the_lookup(make_agent):
+    # Seen in a rehearsal: the model read the leavers list instead of joining by email, and a true
+    # finding was rejected for lack of the join. Code now joins before it verifies.
+    agent = make_agent([
+        READ_ACCOUNTS, [("hr__list_leavers_since", {"since_date": "2026-01-01"})],
+        [("submit_findings", {"findings": [
+            {"category": "leaver_active_access", "username": "rpatel", "severity": "high", "evidence": "left"}]})],
+        "Rahul Patel left but still has access.",
+    ])
+    run = asyncio.run(agent.ask("Who has left but still has an active Ledgerly account?"))
+    assert "rpatel" in {f["username"] for f in run.findings}
+    assert not any(r["username"] == "rpatel" for r in run.rejected)
+    assert any(e["type"] == "tool_call" and e.get("by") == "code" and e["tool"] == "hr__lookup_employees_by_email"
+               for e in agent.events)

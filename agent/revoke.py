@@ -175,6 +175,8 @@ class ReviewAgent:
     async def _handle(self, hub: McpHub, run: Run, name: str, args: dict, facts: Facts) -> str:
         if name == "submit_findings":
             findings = _split_multi(f for f in (args.get("findings") or []) if isinstance(f, dict))
+            if findings:
+                await self._ensure_join(hub, run, facts)
             kept, rejected = [], []
             seen = {(f["category"], f["username"], f.get("role"), f.get("rule_id")) for f in run.findings}
             for f in findings:
@@ -264,6 +266,17 @@ class ReviewAgent:
         if len(text) > MAX_RESULT_CHARS:
             text = text[:MAX_RESULT_CHARS] + '..."(truncated)"'
         return text
+
+    async def _ensure_join(self, hub: McpHub, run: Run, facts: Facts) -> None:
+        """Findings are checked against both systems, so make sure every account was joined to HR, even when
+        the model skipped the join (e.g. it used list_leavers_since instead of the email lookup)."""
+        if not facts.accounts:
+            await self._code_read(hub, run, facts, f"{APP}__list_active_accounts", {})
+        known = set(facts.people_by_email) | set(facts.unknown_emails)
+        emails = sorted({str(a.get("email")).lower() for a in facts.accounts.values()
+                         if a.get("email") and a.get("type") != "service" and str(a.get("email")).lower() not in known})
+        if emails:
+            await self._code_read(hub, run, facts, f"{HR}__lookup_employees_by_email", {"emails": emails})
 
     async def _code_read(self, hub: McpHub, run: Run, facts: Facts, name: str, args: dict) -> None:
         """A read made by Revoke's code (not the model), shown in the trace like any other call."""
