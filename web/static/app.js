@@ -45,6 +45,17 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 // Each tab gets its own id, so replays and answers go only to the tab that started them.
 const CLIENT = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+function workingNote(text, seconds) {
+  if (!ui.working || ui.replaying) return;
+  let el = ui.working.querySelector(".wait-note");
+  if (!el) { el = document.createElement("p"); el.className = "wait-note"; ui.working.prepend(el); }
+  clearInterval(el._t);
+  if (!seconds) { el.textContent = text; return; }
+  let left = seconds;
+  const tick = () => { el.textContent = left > 0 ? `${text} ${left} s` : "Resuming…"; left--; if (left < -1) { clearInterval(el._t); el.remove(); } };
+  tick(); el._t = setInterval(tick, 1000);
+}
+
 const ui = { replaying: false, busy: false, working: null, steps: null, toolCalls: 0, decided: [] };
 
 function md(text) {
@@ -456,9 +467,11 @@ function onEvent(e) {
       break;
     case "model_switch":
       traceItem("", "", `${esc(e.from)} unavailable (${esc(e.reason)}): switching model`, "note");
+      workingNote(`${e.from} hit its ${e.reason}; trying the next model`);
       break;
     case "rate_limit_wait":
       traceItem("", "", `Free-tier rate limit: waiting ${esc(e.seconds)} s`, "note");
+      workingNote("Model free-tier rate limit: resuming in", Math.ceil(e.seconds));
       break;
     case "final": {
       ui.working?.remove();

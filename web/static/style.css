@@ -234,3 +234,5 @@ h3.sub { font-size: 14px; color: var(--text); margin: 22px 0 8px; }
   .chat { border-right: 0; border-bottom: 1px solid var(--border); min-height: 70vh; }
   .side { min-height: 70vh; }
 }
+
+.wait-note{margin:0 0 8px;padding:6px 10px;border-left:3px solid #b26b00;background:#fff6e5;color:#6b4100;font-size:13px;border-radius:3px}
