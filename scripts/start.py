@@ -93,7 +93,8 @@ def main(argv=None) -> int:
         print(f"{c['name']:<10} {base}  {'up' if up else 'NOT RESPONDING (see runtime/' + c['name'] + '.log)'}", flush=True)
         procs.append(subprocess.Popen([sys.executable, "-m", "uvicorn", "web.server:app", "--host", args.host,
                                        "--port", str(args.port + i + 1), "--log-level", "warning"], cwd=ROOT,
-                                      env={**env_ws, "REVOKE_EXPOSURE": str(c["exposure"])}))
+                                      env={**env_ws, "REVOKE_EXPOSURE": str(c["exposure"]),
+                                           "REVOKE_APP_RESET": os.getenv(f"{c['name'].upper()}_RESET", "")}))
 
     time.sleep(2)
     print("\nConsoles:", flush=True)

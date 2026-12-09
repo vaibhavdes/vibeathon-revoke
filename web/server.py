@@ -13,6 +13,7 @@ import time
 import html
 import json
 import os
+import shlex
 import subprocess
 import sys
 from contextlib import asynccontextmanager
@@ -257,6 +258,11 @@ async def api_reset():
     if state["busy"]:
         raise HTTPException(409, "Wait for the current question to finish.")
     code, out = await asyncio.to_thread(_run, [sys.executable, "-m", "scripts.reset"])
+    # A connected app's own reset (its seed data), set by scripts.start from <NAME>_RESET in .env.
+    app_reset = os.getenv("REVOKE_APP_RESET")
+    if app_reset:
+        app_code, app_out = await asyncio.to_thread(_run, shlex.split(os.path.expanduser(app_reset)))
+        code, out = code or app_code, f"{out}\n{app_out}"
     state["agent"] = None
     return {"ok": code == 0, "output": out}
 

@@ -399,7 +399,7 @@ $("#btn-connect").addEventListener("click", async () => {
 });
 $("#btn-unlive").addEventListener("click", () => liveUpdate("remove"));
 $("#btn-reset").addEventListener("click", async () => {
-  if (!confirm("Restore the seed data in both systems and remove the live update?")) return;
+  if (!confirm("Reset everything: restore the seed data, undo any approved changes and remove the live update?")) return;
   setBusy(true);
   await api("/api/reset", { method: "POST" }).catch((e) => alert(e.message));
   location.reload();
