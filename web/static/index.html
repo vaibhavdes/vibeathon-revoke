@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Revoke · Access reviews</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b42318'/><path d='M10 16h12' stroke='white' stroke-width='3.5' stroke-linecap='round'/></svg>">
 </head>
@@ -16,12 +18,20 @@
         <div class="brand-sub">Access reviews for apps your identity tools can't reach</div>
       </div>
     </div>
-    <div class="status" id="status">
-      <span class="chip" id="chip-peoplehub"><i></i>PeopleHub</span>
-      <span class="chip" id="chip-ledgerly"><i></i>Ledgerly</span>
-      <span class="chip plain" id="chip-tools">MCP tools: …</span>
-      <span class="chip plain" id="chip-date">Review date …</span>
-      <span class="chip plain" id="chip-model">Model: …</span>
+    <nav class="workspaces hidden" id="workspaces" aria-label="Switch app under review"></nav>
+    <div class="center">
+    <div class="topo" id="status" aria-label="Connected systems">
+      <span class="node chip" id="chip-peoplehub"><i></i>PeopleHub</span>
+      <span class="wire" aria-hidden="true"></span>
+      <span class="node hub">Revoke</span>
+      <span class="wire" aria-hidden="true"></span>
+      <span class="node chip" id="chip-ledgerly"><i></i>Ledgerly</span>
+    </div>
+    <div class="meta-line">
+      <span id="chip-tools">MCP tools: …</span>
+      <span id="chip-date">Review date …</span>
+      <span id="chip-model">Model: …</span>
+    </div>
     </div>
     <div class="top-actions">
       <button class="ghost" id="btn-new" title="Forget this conversation">New conversation</button>
@@ -77,7 +87,7 @@
           <thead><tr><th>Severity</th><th>Finding</th><th>Account</th><th>Verified facts</th><th>Certifier</th><th>Recommended action</th></tr></thead>
           <tbody id="findings"><tr class="empty"><td colspan="6">Ask a question to start a review.</td></tr></tbody>
         </table></div>
-        <a class="evidence-link hidden" id="evidence-link" target="_blank">Open the evidence pack →</a>
+        <a class="evidence-link hidden" id="evidence-link" target="_blank">Open the evidence pack</a>
       </div>
 
       <div class="panel" id="panel-approvals">

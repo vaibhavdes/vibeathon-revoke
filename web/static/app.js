@@ -87,10 +87,23 @@ function renderModelChip(m) {
     ? `${c}: daily limit, back at ${new Date(m.limited[c] * 1000).toLocaleTimeString()}` : `${c}: available`).join("\n");
 }
 
+// Switcher between the consoles `python -m scripts.start` runs: the legacy systems and each connected app.
+function renderWorkspaces(list) {
+  const nav = $("#workspaces");
+  if (!list || list.length < 2 || nav.dataset.done) return;
+  nav.dataset.done = "1";
+  nav.innerHTML = list.map((w) => {
+    const here = new URL(w.url).port === location.port;
+    return `<a href="${esc(w.url)}"${here ? ' aria-current="page"' : ""}>${esc(w.name)}</a>`;
+  }).join("");
+  nav.classList.remove("hidden");
+}
+
 async function refreshState() {
   let s;
   try { s = await api("/api/state"); } catch (e) { return; }
   applyNames(s.names);
+  renderWorkspaces(s.workspaces);
   for (const sys of s.systems) {
     const chip = $(`#chip-${sys.key}`);
     if (!chip) continue;

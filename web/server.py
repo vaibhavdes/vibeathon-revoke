@@ -111,6 +111,7 @@ async def api_state():
     return {
         "review_date": REVIEW_DATE,
         "names": {"hr_key": HR_KEY, "hr": HR_NAME, "app_key": APP_KEY, "app": APP_NAME, "app_desc": APP_DESC},
+        "workspaces": json.loads(os.getenv("REVOKE_WORKSPACES") or "[]"),
         "can_ask": agent is not None,
         "hosted": os.getenv("REVOKE_HOSTED") == "1",
         "systems": out_systems,
@@ -232,7 +233,7 @@ async def api_live_update(action: str):
         code, out = await asyncio.to_thread(_run, [sys.executable, "-m", "scripts.build_mcp", "--system",
                                                    "ledgerly", "--discover", "--include-live"])
     elif action == "remove":
-        code, out = await asyncio.to_thread(_run, [sys.executable, "-m", "scripts.reset_demo"])
+        code, out = await asyncio.to_thread(_run, [sys.executable, "-m", "scripts.reset"])
     else:
         raise HTTPException(404, "Use apply or remove.")
     await asyncio.sleep(1.0)   # let Ledgerly's auto-reload pick up the change
@@ -255,7 +256,7 @@ async def api_connectors_rebuild():
 async def api_reset():
     if state["busy"]:
         raise HTTPException(409, "Wait for the current question to finish.")
-    code, out = await asyncio.to_thread(_run, [sys.executable, "-m", "scripts.reset_demo"])
+    code, out = await asyncio.to_thread(_run, [sys.executable, "-m", "scripts.reset"])
     state["agent"] = None
     return {"ok": code == 0, "output": out}
 
